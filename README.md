@@ -30,8 +30,8 @@ It shares its engine work with [HSFrameFix](https://github.com/PlayNeth/HSFrameF
 - **Need for Speed III: Hot Pursuit** for PC, with this `nfs3.exe` (SHA-1 `87872783b8d09a27ae5a1b2a7de4f69b7fbb4a39`). The 3dfx Banshee patch only replaces `voodoo2a.dll`, so it's fine. The `nfs3.exe` of VEG's Modern Patch isn't supported: the mod turns itself off there.
 - [Ultimate ASI Loader](https://github.com/ThirteenAG/Ultimate-ASI-Loader), installed as `dinput.dll`.
 - One of the game's renderers:
-  - **Direct3D** (`d3da.dll`), the default;
-  - **Glide** (`voodoo2a.dll`), through [gl2d9](https://github.com/PlayNeth/gl2d9);
+  - **Direct3D** (`d3da.dll`), the default: the game's own DirectX 5 driver. High Stakes' DirectX 6 driver and Porsche Unleashed's DirectX 7 one should work too, but haven't been tested;
+  - **Glide** (`voodoo2a.dll`): through a wrapper, such as [gl2d9](https://github.com/PlayNeth/gl2d9);
   - the **software renderer** (`softtria.dll`).
 
 It runs on Windows, and on Linux through Wine or Proton.
