@@ -87,6 +87,31 @@ static const char kIniText[] =
     "loadScreenRenderMs=100\n"
     "\n"
     "\n"
+    "[Camera]\n"
+    "\n"
+    "; Degrees added to the game's field of view (negative = narrower). fovOffset applies\n"
+    "; to every race camera, the others to one camera each. The game uses every second\n"
+    "; degree, so 1 looks the same as 0\n"
+    "fovOffset=0\n"
+    "fovOffsetInCar=0\n"
+    "fovOffsetBumper=0\n"
+    "fovOffsetHigh=0\n"
+    "fovOffsetLow=0\n"
+    "fovOffsetRoof=0\n"
+    "fovOffsetHeli=0\n"
+    "\n"
+    "; In a race: F8 = wider, F7 = narrower, F6 = reset, for the camera you're in. The\n"
+    "; result is saved in the lines above\n"
+    "fovHotkeys=1\n"
+    "\n"
+    "; The keys, as Windows virtual-key codes (F1..F12 = 0x70..0x7B), and how many degrees\n"
+    "; one press changes\n"
+    "fovKeyUp=0x77\n"
+    "fovKeyDown=0x76\n"
+    "fovKeyReset=0x75\n"
+    "fovStep=2\n"
+    "\n"
+    "\n"
     "[Graphics]\n"
     "\n"
     "; Renderer:\n"
@@ -269,6 +294,18 @@ static const char kIniText[] =
     "; wrong and says \"Your hard drive has less than 1MB free space\". 0 = the game's test\n"
     "noDiskSpaceCheck=1\n"
     "\n"
+    "; The game keeps some cars out of Hot Pursuit: the Ferraris and the Mercedes are greyed\n"
+    "; out when you pick a car for one. 1 = every car can be picked. 0 = the game's own\n"
+    "pursuitAnyCar=1\n"
+    "\n"
+    "; Cars with many polygons. The game crashes when the cars in a race have more\n"
+    "; polygons between them than its memory has room for: its heap is 16 MB and the\n"
+    "; buffer it builds each frame in is under 1 MB. Both are made larger here, in MB.\n"
+    "; heapMb: 32 to 512. frameBufferMb: 2 to 64, and it comes out of the heap.\n"
+    "; 0 = the game's own\n"
+    "heapMb=64\n"
+    "frameBufferMb=8\n"
+    "\n"
     "\n"
     "[Portable]\n"
     "\n"
@@ -352,6 +389,21 @@ void LoadConfig() {
         else if (!_stricmp(key, "speedUpLoading"))       g_cfg.speedUpLoading = atoi(val);
         else if (!_stricmp(key, "carLodScale"))          g_cfg.carLodScale = (float)atof(val);
         else if (!_stricmp(key, "carDrawDistance"))      g_cfg.carDrawDistance = atoi(val);
+        else if (!_stricmp(key, "pursuitAnyCar"))        g_cfg.pursuitAnyCar = atoi(val);
+        else if (!_stricmp(key, "fovOffsetInCar"))         g_cfg.fovOffsetInCar = atoi(val);
+        else if (!_stricmp(key, "fovOffsetBumper"))        g_cfg.fovOffsetBumper = atoi(val);
+        else if (!_stricmp(key, "fovOffsetHigh"))          g_cfg.fovOffsetHigh = atoi(val);
+        else if (!_stricmp(key, "fovOffsetLow"))           g_cfg.fovOffsetLow = atoi(val);
+        else if (!_stricmp(key, "fovOffsetRoof"))          g_cfg.fovOffsetRoof = atoi(val);
+        else if (!_stricmp(key, "fovOffsetHeli"))          g_cfg.fovOffsetHeli = atoi(val);
+        else if (!_stricmp(key, "fovOffset"))              g_cfg.fovOffset = atoi(val);
+        else if (!_stricmp(key, "fovHotkeys"))             g_cfg.fovHotkeys = atoi(val);
+        else if (!_stricmp(key, "fovStep"))                g_cfg.fovStep = atoi(val);
+        else if (!_stricmp(key, "fovKeyUp"))               g_cfg.fovKeyUp = (int)strtol(val, nullptr, 0);
+        else if (!_stricmp(key, "fovKeyDown"))             g_cfg.fovKeyDown = (int)strtol(val, nullptr, 0);
+        else if (!_stricmp(key, "fovKeyReset"))            g_cfg.fovKeyReset = (int)strtol(val, nullptr, 0);
+        else if (!_stricmp(key, "heapMb"))               g_cfg.heapMb = atoi(val);
+        else if (!_stricmp(key, "frameBufferMb"))        g_cfg.frameBufferMb = atoi(val);
         else if (!_stricmp(key, "fullDetailCars"))       g_cfg.fullDetailCars = atoi(val);
         else if (!_stricmp(key, "nightLamps"))           g_cfg.nightLamps = (float)atof(val);
         else if (!_stricmp(key, "nightLampReach"))       g_cfg.nightLampReach = (float)atof(val);

@@ -39,6 +39,21 @@ void InstallCarDetail() {
 }
 
 // ---------------------------------------------------------------------------
+// Cars kept out of Hot Pursuit. A car's record has a flag for it (+0x380 bit
+// 0x20; the Ferraris and the Mercedes have it), read by 0x4396E0 alone
+// ("and eax,0x20" at 0x4396EE). Its callers: the car lists of the menus leave
+// such a car out for a pursuit (0x43A4FF, and 0x43AA68 and 0x43AA8B in
+// 0x43A6E0), and in a race such a car gets no sparks from a tyre the spike
+// strip took (0x42B4CD). The test is made to answer "no" for every car.
+// ---------------------------------------------------------------------------
+void InstallPursuitCars() {
+    if (!g_knownExe || !g_cfg.pursuitAnyCar) return;
+    static const BYTE was[3] = { 0x83, 0xE0, 0x20 }, now[3] = { 0x83, 0xE0, 0x00 };
+    bool ok = !memcmp((void*)0x4396EE, was, 3) && PatchBytes(0x4396EE, now, 3);
+    Logf("pursuit: every car allowed (the Ferraris and the Mercedes too): %s\n", ok ? "on" : "patch FAILED");
+}
+
+// ---------------------------------------------------------------------------
 // Texture sizes. Textures are loaded square, at a power of two: 0x49CEA0 picks
 // the largest one <= the image's size, at most the caller's limit and at most
 // 256. Callers' limits: 128 for a set loaded with the track (0x41DB10, with
@@ -105,3 +120,46 @@ asm(".text\n"
     "    popl %ecx\n"
     "    pushl $0x49CF75\n"
     "    ret\n");
+
+// ---------------------------------------------------------------------------
+// Room for cars with many polygons. Two sizes in the game are too small for
+// them:
+//   - its heap, one block taken at startup (0x4B6097: mov eax,0x1000000 /
+//     call 0x4F92B0; 16 MB), which every loaded car's model comes out of;
+//   - the buffer a frame's geometry is built in (0x4B56E0: mov edx,0xC3400 /
+//     mov [eax],0xC3400; 800,000 bytes, taken from that heap by 0x4BBD80 and
+//     started afresh each frame at 0x4BBD70).
+// With enough polygons among the cars in a race one of the two runs out and
+// the game crashes. Both sizes are plain numbers in the code and are raised
+// here (heapMb, frameBufferMb).
+// ---------------------------------------------------------------------------
+void InstallCarMemory() {
+    if (!g_knownExe) return;
+    if (g_cfg.heapMb > 0) {
+        int mb = g_cfg.heapMb < 32 ? 32 : g_cfg.heapMb > 512 ? 512 : g_cfg.heapMb;
+        static const BYTE was[5] = { 0xB8, 0x00, 0x00, 0x00, 0x01 };
+        if (memcmp((void*)0x4B6097, was, 5)) {
+            Logf("memory: heap NOT enlarged (the game's code isn't as expected)\n");
+        } else if (Rd<DWORD>(0x7A1A78)) {
+            Logf("memory: heap NOT enlarged (the game has taken it already)\n");
+        } else {
+            DWORD bytes = (DWORD)mb << 20;
+            bool ok = PatchBytes(0x4B6098, &bytes, 4);
+            Logf("memory: heap %d MB (the game's own: 16): %s\n", mb, ok ? "on" : "patch FAILED");
+        }
+    }
+    if (g_cfg.frameBufferMb > 0) {
+        int mb = g_cfg.frameBufferMb < 2 ? 2 : g_cfg.frameBufferMb > 64 ? 64 : g_cfg.frameBufferMb;
+        // mov edx,0xC3400 / mov [eax],0xC3400
+        static const BYTE was[11] = { 0xBA, 0x00, 0x34, 0x0C, 0x00, 0xC7, 0x00, 0x00, 0x34, 0x0C, 0x00 };
+        if (memcmp((void*)0x4B56E5, was, 11)) {
+            Logf("memory: frame buffer NOT enlarged (the game's code isn't as expected)\n");
+        } else if (Rd<DWORD>(0x55FE34)) {
+            Logf("memory: frame buffer NOT enlarged (the game has taken it already)\n");
+        } else {
+            DWORD bytes = (DWORD)mb << 20;
+            bool ok = PatchBytes(0x4B56E6, &bytes, 4) && PatchBytes(0x4B56EC, &bytes, 4);
+            Logf("memory: frame buffer %d MB (the game's own: 0.76): %s\n", mb, ok ? "on" : "patch FAILED");
+        }
+    }
+}

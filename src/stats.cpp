@@ -19,12 +19,18 @@ DWORD WINAPI StatsThread(LPVOID) {
         {
             static unsigned long lsc = 0;
             unsigned long sc = g_sndCalls;
+            // eacsnd.dll's lead and rate, while the DLL is still there (the game
+            // unloads it as it quits; reading them then faulted)
+            double lead = -1.0;
+            if (g_eacLead && g_eacRate && GetModuleHandleA("eacsnd.dll") == (HMODULE)((DWORD)g_eacRate - 0xA900) &&
+                *g_eacRate > 0)
+                lead = *g_eacLead * 1000.0 / *g_eacRate;
             if (sc != lsc)
                 Logf("last %ds: sound top-ups %.1f/s, longest gap %.1f ms (%ld over 15 ms), longest top-up %.1f ms, "
                      "%ld underrun(s), lead %.1f ms\n",
                      sec, (sc - lsc) / (double)sec, g_sndMaxGapUs.exchange(0) / 1000.0,
                      g_sndLateGaps.exchange(0), g_sndMaxRunUs.exchange(0) / 1000.0, g_sndUnderruns.exchange(0),
-                     g_eacLead && g_eacRate && *g_eacRate > 0 ? *g_eacLead * 1000.0 / *g_eacRate : -1.0);
+                     lead);
             lsc = sc;
         }
         unsigned long mf = g_menuFrames;

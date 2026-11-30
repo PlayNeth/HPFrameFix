@@ -121,6 +121,7 @@
 #include "src/movie.h"
 #include "src/menuanim.h"
 #include "src/detail.h"
+#include "src/fov.h"
 #include "src/window.h"
 #include "src/fog.h"
 #include "src/hud.h"
@@ -133,6 +134,7 @@
 #include "src/drivers.h"
 #include "src/stats.h"
 #include "src/nightlamps.h"
+#include "src/crashlog.h"
 
 BOOL APIENTRY DllMain(HMODULE h, DWORD reason, LPVOID reserved) {
     if (reason == DLL_PROCESS_ATTACH) {
@@ -145,10 +147,12 @@ BOOL APIENTRY DllMain(HMODULE h, DWORD reason, LPVOID reserved) {
         OpenLog();
         g_qEvent = CreateEventA(nullptr, FALSE, FALSE, nullptr);
         g_knownExe = CheckExe();
+        InstallCrashLog();
         timeBeginPeriod(1);
         g_limTimer = CreateHiResTimer();
         InstallGameThreadsOneCore();
         InstallTickScheduler();
+        InstallRaceStartWait();
         InstallInterpolation();
         InstallMenuUnlock();
         InstallMenuAnimations();
@@ -162,6 +166,9 @@ BOOL APIENTRY DllMain(HMODULE h, DWORD reason, LPVOID reserved) {
         InstallNightLamps();
         InstallDiskSpaceFix();
         InstallCarDetail();
+        InstallPursuitCars();
+        InstallCarMemory();
+        InstallFov();
         InstallTextureSize();
         InstallCloseFix();
         InstallWidescreen();

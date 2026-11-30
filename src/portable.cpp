@@ -142,6 +142,13 @@ static LONG WINAPI HkRegQueryValueExA(HKEY h, LPCSTR name, LPDWORD r, LPDWORD ty
         if (!logged) { logged = true; LogfAsync("renderer: %s (renderer=%s in HPFrameFix.ini)\n", g_rendererDll, g_cfg.renderer); }
         return ServeValue(REG_SZ, g_rendererDll, (DWORD)strlen(g_rendererDll) + 1, type, data, cb);
     }
+    if (thrash) {                                // (for a report: where the game's renderer came from)
+        static bool logged = false;
+        if (!logged && !id) {
+            logged = true;
+            LogfAsync("renderer: the game read its renderer from a registry key the mod doesn't answer\n");
+        }
+    }
     if (!id) return g_oRegQueryValueExA(h, name, r, type, data, cb);
     if (!g_cfg.portableRegistry) return ERROR_FILE_NOT_FOUND;    // renderer-only virtual key
     const VValue* v = VValueFor(id, name);

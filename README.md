@@ -82,6 +82,11 @@ Every feature has its own setting in `HPFrameFix.ini`.
 - **Car detail:** cars keep their detailed models further away, and no car is dropped to lower detail by the game's budget.
 - **Lit nights:** the game's nights are pitch black outside the headlights: its lamps only glow. Now the lamps light the road and what's around them, and so do the buildings' windows, lit signs, tunnel lights and lamp posts; Atlantica and Aquatica get street lighting and a lit city's glow. It's worked out as the track loads, so it costs nothing while racing.
 
+### Camera
+
+- **Field of view per camera:** the in-car, bumper, high, low, roof and helicopter views can each be widened or narrowed, or all of them together.
+- **Hotkeys in a race:** F8 widens the current camera's view, F7 narrows it and F6 resets it. Changes are saved to the INI.
+
 ### Sound
 
 - **No crackling or popping:** the sound driver no longer wears its buffer down until it runs dry, and the game's threads share one core while the system's sound threads keep the others. A game started on a single core, or pinned to one later, gets its other cores back.
@@ -90,6 +95,10 @@ Every feature has its own setting in `HPFrameFix.ini`.
 
 - **Movie freeze:** no hang on a black screen after a movie on multi-core CPUs.
 - **Closing the window** ends the game.
+- **Race start:** the game no longer quits now and then as a race begins.
+- **Every car in Hot Pursuit:** the Ferraris and the Mercedes are no longer greyed out when you pick a car for a pursuit.
+- **Room for cars with many polygons:** the game's heap and the buffer it builds each frame in are larger, so add-on cars with many polygons, or a full grid of them, no longer crash it.
+- **Crash log:** if the game crashes, the log says where.
 - **Atlantica's and Aquatica's techno music** no longer repeats the same two bars over and over.
 - **Disk space check:** no "less than 1MB free" error on today's big disks.
 - **Software renderer:** the standings list in a race gets its frame back, and resolutions it can't draw are left out of the list.
@@ -121,6 +130,11 @@ Every feature has its own setting in `HPFrameFix.ini`.
 | `nightLamps` | `1` | Night races: how bright the track's lamps light what's around them; `0` = the game's dark night. |
 | `nightLampReach` | `22` | How far a street lamp's light reaches, in metres. |
 | `nightScenery` | `1` | Night races: light from windows, signs, tunnel lights and the like, and the cities' street lighting; `0` = the lamps only. |
+| `fovOffset` | `0` | Degrees added to every race camera's field of view. Each camera has its own as well: `fovOffsetInCar`, `fovOffsetBumper`, `fovOffsetHigh`, `fovOffsetLow`, `fovOffsetRoof`, `fovOffsetHeli`. |
+| `fovHotkeys` | `1` | F8, F7 and F6 widen, narrow and reset the current camera's view in a race. |
+| `pursuitAnyCar` | `1` | Every car can be picked for Hot Pursuit, the Ferraris and the Mercedes too; `0` = the game's own choice of cars. |
+| `heapMb` | `64` | The game's heap in MB (`32` to `512`; the game's own is 16), for cars with many polygons. `0` = left alone. |
+| `frameBufferMb` | `8` | The buffer each frame is built in, in MB (`2` to `64`; the game's own is under 1). It comes out of the heap. `0` = left alone. |
 | `fixSound` | `1` | Sound driver fix. |
 | `soundLatencyMs` | `40` | Raise it if you hear dropouts. |
 | `portableRegistry` | `1` | The game's registry settings come from the mod, so no registry entries are needed. |

@@ -78,7 +78,13 @@ static bool IsEacsnd(LPCSTR name) {
     return !_stricmp(b, "eacsnd.dll") || !_stricmp(b, "eacsnd");
 }
 
+static HMODULE LoadRendererOrOther(LPCSTR name);
 static HMODULE WINAPI HkLoadLibraryA(LPCSTR name) {
+    HMODULE h = LoadRendererOrOther(name);
+    if (h && name && g_texBig && IsRendererDll(name)) PatchD3daModes(h);   // (g_texBig: it's d3da.dll)
+    return h;
+}
+static HMODULE LoadRendererOrOther(LPCSTR name) {
     if (name && IsEacsnd(name)) {
         HMODULE h = g_oLoadLibraryA(name);
         if (h && g_cfg.fixSound) PatchEacsnd(h);
@@ -130,7 +136,9 @@ void InstallLoadLibraryHook() {
             g_driversDir[n++] = '\\'; g_driversDir[n] = 0;
         }
     }
-    if (!g_driversDir[0] && !g_cfg.fixSound && !g_gameCore) { Logf("drivers: game folder\nsound: original\n"); return; }
+    if (!g_driversDir[0] && !g_cfg.fixSound && !g_gameCore && !g_cfg.wsUnlockResolutions) {
+        Logf("drivers: game folder\nsound: original\n"); return;
+    }
     void** slot = nullptr;
     ForEachImport("KERNEL32.dll", [&](void** s, const char* nm) { if (!strcmp(nm, "LoadLibraryA")) slot = s; });
     if (!slot || !PatchPointer(slot, (void*)&HkLoadLibraryA, (void**)&g_oLoadLibraryA)) {

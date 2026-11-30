@@ -17,6 +17,21 @@ struct Config {
     int   speedUpLoading   = 1;
     float carLodScale      = 2.0f;  // car model LOD switch distances x this (1 = the game's)
     int   carDrawDistance  = 0;     // m; cars further away aren't drawn (0 = the game's 300)
+    int   fovOffset        = 0;     // degrees added to the game's field of view, every race camera
+    int   fovOffsetInCar   = 0;     // camera type 1
+    int   fovOffsetBumper  = 0;     // type 2
+    int   fovOffsetHigh    = 0;     // types 3, 5
+    int   fovOffsetLow     = 0;     // type 4
+    int   fovOffsetRoof    = 0;     // type 6
+    int   fovOffsetHeli    = 0;     // type 7
+    int   fovHotkeys       = 1;
+    int   fovKeyUp         = 0x77;  // F8
+    int   fovKeyDown       = 0x76;  // F7
+    int   fovKeyReset      = 0x75;  // F6
+    int   fovStep          = 2;     // (the game uses every second degree)
+    int   pursuitAnyCar    = 1;     // the cars the game keeps out of Hot Pursuit are allowed in it
+    int   heapMb           = 64;    // the game's heap (its own: 16 MB); 0 = left alone
+    int   frameBufferMb    = 8;     // the buffer a frame's geometry is built in (its own: 0.76 MB); 0 = left alone
     int   fullDetailCars   = 1;     // no car is dropped to a lower detail model/texture set
     float nightLamps       = 1.0f;  // night: the lamps light what's around them, x this (0 = off)
     float nightLampReach   = 22.0f; // night: a street lamp's light reaches this far (m)

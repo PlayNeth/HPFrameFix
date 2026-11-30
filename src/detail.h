@@ -3,5 +3,7 @@
 #include "common.h"
 
 void InstallCarDetail();
+void InstallPursuitCars();
+void InstallCarMemory();
 extern bool g_texBig;
 void InstallTextureSize();

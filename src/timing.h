@@ -10,3 +10,4 @@ HANDLE CreateHiResTimer();
 extern std::atomic<unsigned long> g_tickFires, g_tickResyncs;
 LONGLONG TickPeriodQpc();
 void InstallTickScheduler();
+void InstallRaceStartWait();

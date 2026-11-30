@@ -3,6 +3,7 @@
 #include "config.h"
 #include "sound.h"
 #include "threads.h"
+#include "fov.h"
 
 // ---------------------------------------------------------------------------
 // Logging
@@ -60,7 +61,7 @@ void DrainLogQueue() {
     }
 }
 DWORD WINAPI WriterThread(LPVOID) {
-    for (;;) { WaitForSingleObject(g_qEvent, 1000); AffinityWatch(); DrainLogQueue(); CaptureFlush(); }   // (at least once a second)
+    for (;;) { WaitForSingleObject(g_qEvent, 1000); AffinityWatch(); DrainLogQueue(); CaptureFlush(); FovSave(); }   // (at least once a second)
 }
 
 void OpenLog() {
