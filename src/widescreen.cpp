@@ -365,8 +365,162 @@ extern "C" int __cdecl ModeOk(int index, BYTE* table) {
         }
         for (int k = 0; k < nb; k++) g_modeKeep[best[k].i] = true;
         LogfAsync("widescreen: %d display modes listed\n", nb);
+        // Once: every mode the renderer offers, as w x h x depth / flags / its
+        // +0x14 (the list needs flags bit 0 set, bit 1 clear, and +0x14 >= 2),
+        // "+" for those listed
+        static bool dumped = false;
+        if (!dumped) {
+            dumped = true;
+            char line[160]; int len = 0;
+            for (int i = 1; i <= n; i++) {
+                int* m = (int*)(e + i * 40);
+                len += snprintf(line + len, sizeof(line) - len, " %dx%dx%d/%X/%d%s", m[0], m[1], m[2], m[4], m[5],
+                                g_modeKeep[i] ? "+" : "");
+                if (len > 110 || i == n) { LogfAsync("widescreen: renderer's modes:%s\n", line); len = 0; }
+            }
+        }
     }
     return index >= 0 && index < 256 && g_modeKeep[index];
+}
+
+// ---------------------------------------------------------------------------
+// d3da.dll's own mode table holds 30 entries (its EnumDisplayModes callback,
+// rva 0x17BC: "cmp edx,0x1E / jae" at 0x18B3), the first three fixed (the
+// callback puts 640x480x16 and 800x600x16 in entries 1 and 2), and Windows
+// hands the modes over by depth, the 16-bit ones first, from 320x200 up. A
+// display with many sizes fills the table with 16-bit modes, small ones
+// included, and no 32-bit mode of a usable size gets in.
+// So the callback is wrapped: every mode of at least 640x480 is kept, and the
+// table is built anew from them each time:
+//  - every size in its best depth (32-bit first with ws32bit, else 16-bit; one
+//    that d3da.dll turns down makes way for the next), the largest 27 sizes if
+//    there are more;
+//  - with what room is left, the largest sizes in 16-bit too: the menus need a
+//    mode of the menu mode's depth (menus.cpp), and the menus are shown at the
+//    race's size;
+// smallest first, as before.
+// ---------------------------------------------------------------------------
+namespace {
+typedef HRESULT (WINAPI *EnumModes_t)(void*, void*);
+EnumModes_t g_oEnumModes = nullptr;
+struct DdMode { BYTE desc[0x80]; int w, h, bpp; };
+DdMode g_dd[128];
+int  g_ddN = 0;
+LONG* g_ddCount = nullptr;                       // d3da.dll's count of entries (the enumeration's context)
+LONG g_ddStart = 3, g_ddLast = -1;
+int DdPref(int bpp) {                            // higher = preferred
+    bool b32 = g_cfg.ws32bit != 0;
+    return bpp == 32 ? (b32 ? 4 : 2) : bpp == 24 ? (b32 ? 3 : 1) : bpp == 16 ? (b32 ? 2 : 4) : bpp == 15 ? (b32 ? 1 : 3) : 0;
+}
+// feeds one size's modes to d3da.dll's callback, best first, until one takes
+// (depth > 0: only that depth, 15 and 16 counting as one); whether one took
+bool DdFeed(int w, int h, int depth, void* ctx) {
+    bool tried[128] = {};
+    for (;;) {
+        int best = -1;
+        for (int i = 0; i < g_ddN; i++) {
+            const DdMode& m = g_dd[i];
+            if (tried[i] || m.w != w || m.h != h || !DdPref(m.bpp)) continue;
+            if (depth > 0 && !(m.bpp == depth || ((m.bpp == 15 || m.bpp == 16) && (depth == 15 || depth == 16)))) continue;
+            if (best < 0 || DdPref(m.bpp) > DdPref(g_dd[best].bpp)) best = i;
+        }
+        if (best < 0) return false;
+        tried[best] = true;
+        LONG before = *g_ddCount;
+        g_oEnumModes(g_dd[best].desc, ctx);
+        bool fixed = g_dd[best].bpp == 16 && ((w == 640 && h == 480) || (w == 800 && h == 600));
+        if (*g_ddCount != before || fixed) return true;
+    }
+}
+// the best depth this size has (as DdFeed would try first)
+int DdBest(int w, int h) {
+    int best = 0;
+    for (int i = 0; i < g_ddN; i++)
+        if (g_dd[i].w == w && g_dd[i].h == h && DdPref(g_dd[i].bpp) > DdPref(best)) best = g_dd[i].bpp;
+    return best;
+}
+bool DdHas16(int w, int h) {
+    for (int i = 0; i < g_ddN; i++)
+        if (g_dd[i].w == w && g_dd[i].h == h && (g_dd[i].bpp == 15 || g_dd[i].bpp == 16)) return true;
+    return false;
+}
+HRESULT WINAPI DdEnumMode(void* desc, void* ctx) {
+    LONG* cnt = (LONG*)ctx;
+    if (!desc || !cnt) return 1;
+    if (cnt != g_ddCount || *cnt != g_ddLast) { g_ddN = 0; g_ddCount = cnt; g_ddStart = *cnt; }   // a new enumeration
+    const BYTE* d = (const BYTE*)desc;
+    DWORD size = *(const DWORD*)d;
+    int h = *(const int*)(d + 0x08), w = *(const int*)(d + 0x0C), bpp = *(const int*)(d + 0x54);
+    if (w < 640 || h < 480 || size < 0x58 || !DdPref(bpp)) return 1;          // (left out, as if never offered)
+    for (int i = 0; i < g_ddN; i++) if (g_dd[i].w == w && g_dd[i].h == h && g_dd[i].bpp == bpp) return 1;
+    if (g_ddN >= 128) return 1;
+    DdMode& m = g_dd[g_ddN++];
+    memset(m.desc, 0, sizeof(m.desc));
+    memcpy(m.desc, d, size < sizeof(m.desc) ? size : sizeof(m.desc));
+    m.w = w; m.h = h; m.bpp = bpp;
+    // the sizes, the largest 27 (640x480 always), fed smallest first
+    struct S { int w, h; } sz[128]; int ns = 0;
+    for (int i = 0; i < g_ddN; i++) {
+        int k = 0; while (k < ns && !(sz[k].w == g_dd[i].w && sz[k].h == g_dd[i].h)) k++;
+        if (k == ns) sz[ns++] = { g_dd[i].w, g_dd[i].h };
+    }
+    const int room = 30 - g_ddStart;
+    while (ns > room && ns > 0) {
+        int s = -1;
+        for (int k = 0; k < ns; k++) {
+            if (sz[k].w == 640 && sz[k].h == 480) continue;
+            if (s < 0 || sz[k].w * sz[k].h < sz[s].w * sz[s].h) s = k;
+        }
+        if (s < 0) break;
+        sz[s] = sz[--ns];
+    }
+    for (int a = 1; a < ns; a++)                  // smallest first
+        for (int b = a; b > 0 && (sz[b].w * sz[b].h < sz[b - 1].w * sz[b - 1].h ||
+                                  (sz[b].w * sz[b].h == sz[b - 1].w * sz[b - 1].h && sz[b].w < sz[b - 1].w)); b--) {
+            S t = sz[b]; sz[b] = sz[b - 1]; sz[b - 1] = t;
+        }
+    // room left for 16-bit companions, largest sizes first (640x480 and 800x600
+    // in 16-bit go to entries of their own and take no room)
+    bool also16[128] = {};
+    auto fixed16 = [](int w, int h) { return (w == 640 && h == 480) || (w == 800 && h == 600); };
+    int left = room;
+    for (int k = 0; k < ns; k++) {
+        int b = DdBest(sz[k].w, sz[k].h);
+        if (!((b == 15 || b == 16) && fixed16(sz[k].w, sz[k].h))) left--;
+    }
+    for (int k = ns - 1; k >= 0 && left > 0; k--) {          // (sz is smallest first)
+        int b = DdBest(sz[k].w, sz[k].h);
+        if (b == 15 || b == 16 || !DdHas16(sz[k].w, sz[k].h)) continue;
+        also16[k] = true;
+        if (!fixed16(sz[k].w, sz[k].h)) left--;
+    }
+    *cnt = g_ddStart;
+    for (int k = 0; k < ns; k++) {
+        if (also16[k]) DdFeed(sz[k].w, sz[k].h, 16, ctx);
+        DdFeed(sz[k].w, sz[k].h, 0, ctx);
+    }
+    g_ddLast = *cnt;
+    return 1;
+}
+}  // namespace
+
+// d3da.dll loaded (h): its mode enumeration wrapped, if it's the known build
+void PatchD3daModes(HMODULE h) {
+    if (!h || !g_cfg.wsUnlockResolutions) return;
+    DWORD b = (DWORD)h, cb = b + 0x17BC, to = (DWORD)&DdEnumMode;
+    static const BYTE cbIs[] = { 0x53, 0x56, 0x57, 0x55, 0x83, 0xEC, 0x2C };   // push ebx..ebp / sub esp,0x2C
+    static const BYTE capIs[] = { 0x83, 0xFA, 0x1E };                             // rva 0x18B3: cmp edx,0x1E
+    static const DWORD kPush[2] = { 0x1BEA, 0x2244 };                             // push <callback>
+    bool known = !IsBadReadPtr((void*)cb, 0x100) && !memcmp((void*)cb, cbIs, sizeof(cbIs)) &&
+                 !memcmp((void*)(b + 0x18B3), capIs, sizeof(capIs));
+    if (known && Rd<DWORD>(b + kPush[0] + 1) == to) return;     // (this copy is done already)
+    for (DWORD at : kPush) known = known && Rd<BYTE>(b + at) == 0x68 && Rd<DWORD>(b + at + 1) == cb;
+    if (!known) { LogfAsync("widescreen: this d3da.dll isn't the known build - its mode table left as it is\n"); return; }
+    g_oEnumModes = (EnumModes_t)cb;
+    bool ok = true;
+    for (DWORD at : kPush) ok = ok && PatchBytes(b + at + 1, &to, 4);
+    LogfAsync("widescreen: d3da.dll's mode table %s\n",
+              ok ? "keeps sizes from 640x480 up, 32-bit first, the largest in 16-bit too for the menus" : "patch FAILED");
 }
 
 asm(".text\n"

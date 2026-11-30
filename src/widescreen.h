@@ -23,3 +23,4 @@ static const int kVtx = 32;
 static_assert(kVtx == 32, "TVERTEX");
 extern bool g_softRenderer;
 int ModeRank(const int* m);
+void PatchD3daModes(HMODULE h);        // d3da.dll loaded: its mode table built from usable sizes

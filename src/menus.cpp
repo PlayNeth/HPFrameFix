@@ -614,6 +614,23 @@ extern "C" void __cdecl MnBeforeFeMode(int feIdx) {
         if (w <= 0 || h <= 0) { w = g_cfg.wsRaceWidth; h = g_cfg.wsRaceHeight; }
     }
     int t = (w > 640 || h > 480) ? FindModeWH(w, h, bpp) : 0;
+    // none of that size in the menus' depth (a display with many sizes, where
+    // d3da.dll's table only has room for some in both depths): the largest
+    // one of that shape that is, up to that size
+    if (!t && (w > 640 || h > 480)) {
+        int fw = 0, fh = 0;
+        if (BYTE* a = g_mnAbout ? (BYTE*)g_mnAbout() : nullptr) {
+            int n = IsBadReadPtr(a, 0x44) ? 0 : *(int*)(a + 0x3C);
+            for (int i = 1; i <= n && i < 256; i++) {
+                int* m = ModeEntryPtr(i);
+                if (!m || m[0] > w || m[1] > h) continue;
+                bool shape = abs(m[0] * h - m[1] * w) * 100 <= m[1] * w;        // within 1%
+                bool depth = m[2] == bpp || ((m[2] == 15 || m[2] == 16) && (bpp == 15 || bpp == 16));
+                if (shape && depth && m[0] > 640 && m[0] * m[1] > fw * fh) { fw = m[0]; fh = m[1]; }
+            }
+        }
+        if (fw) t = FindModeWH(fw, fh, bpp);
+    }
     g_mnFeTarget = t;
     // the game doesn't call the renderer when it asks for the mode it asked for last
     if (t > 0 && t != g_mnRealIdx && Rd<int>(0x55FEC0) == feIdx) *(volatile int*)0x55FEC0 = -1;

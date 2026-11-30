@@ -106,3 +106,66 @@ void InstallTickScheduler() {
     g_ticksActive = s && k;
     Logf("precise ticks: %s\n", g_ticksActive ? "on" : "FAILED (imports not found) - game timer used");
 }
+
+// ---------------------------------------------------------------------------
+// The race's start: no quitting before the game's clock has ticked
+// ---------------------------------------------------------------------------
+// The race's 64 Hz counter [0x5EFDF8] is zeroed, and its tick handler
+// (0x42DC60, every second 128 Hz tick) registered, near the end of the
+// loading (0x4A35A3 -> 0x42DCB0). The race loop (0x4C4E40) then quits the
+// game, with exit(0) and no message, if the counter is still 0 when it
+// starts (0x4C4E6C: test ecx,ecx / jg / call 0x4F2A7D): it takes that to mean
+// the timer doesn't run. But the counter only needs two ticks, about 16 ms,
+// to pass 0, and what's left of the loading after the reset can take less
+// than that (on a fast machine, more so with the loading bar drawn less
+// often): then the game quits as the race starts, now and then.
+// Here, instead, the loop waits for the counter (up to 2 seconds, polling
+// as the game does), and quits as before only if it never moves.
+static void RaceStartState(const char* what, double ms) {
+    Logf("race start: %s after %.1f ms (counter %d, 128 Hz handler calls %d, handler %s, timer %s, "
+         "dispatches %lu, mod's ticks %lu, armed %d)\n", what, ms, Rd<int>(0x5EFDF8), Rd<int>(0x5EFDF4),
+         Rd<int>(0x5537A4) ? "registered" : "NOT registered", Rd<int>(0x79C19C) ? "running" : "OFF",
+         Rd<unsigned long>(0x79C1A4), g_tickFires.load(), (int)g_tickArmed.load());
+}
+extern "C" {
+DWORD g_fnCallbackPoll = 0x4E7630, g_fnQuitNow = 0x4F2A7D;
+void PollGame();
+void RaceStartStub();
+int __cdecl RaceStartWait();
+}
+asm(".text\n"
+    // void PollGame(): the game's CallbackPoll(0)
+    ".globl _PollGame\n"
+    "_PollGame:\n"
+    "    pushal\n"
+    "    xorl %eax, %eax\n"
+    "    call *_g_fnCallbackPoll\n"
+    "    popal\n"
+    "    ret\n"
+    // replaces "call 0x4F2A7D" at 0x4C4E70 (taken when the counter is 0)
+    ".globl _RaceStartStub\n"
+    "_RaceStartStub:\n"
+    "    pushal\n"
+    "    call _RaceStartWait\n"
+    "    testl %eax, %eax\n"
+    "    popal\n"
+    "    jz 1f\n"
+    "    ret\n"                        // on to 0x4C4E75, the race
+    "1:  jmp *_g_fnQuitNow\n");        // the game's quit, as before
+extern "C" int __cdecl RaceStartWait() {
+    LONGLONG t0 = Qpc();
+    while (Rd<int>(0x5EFDF8) <= 0) {
+        double ms = QpcMs(Qpc() - t0);
+        if (ms > 2000.0) { RaceStartState("the game's clock never ticked - the game quits", ms); return 0; }
+        PollGame();
+        Sleep(1);
+    }
+    RaceStartState("waited for the game's clock", QpcMs(Qpc() - t0));
+    return 1;
+}
+void InstallRaceStartWait() {
+    if (!g_knownExe) return;
+    static const BYTE is[] = { 0x85, 0xC9, 0x7F, 0x05, 0xE8, 0x08, 0xDC, 0x02, 0x00 };   // 0x4C4E6C
+    bool ok = !memcmp((void*)0x4C4E6C, is, sizeof(is)) && PatchRel32(0x4C4E70, 0xE8, (void*)&RaceStartStub);
+    Logf("race start: %s\n", ok ? "waits for the game's clock instead of quitting" : "patch FAILED");
+}

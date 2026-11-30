@@ -14,6 +14,24 @@ It works with the `nfs3.exe` whose SHA-1 is `87872783b8d09a27ae5a1b2a7de4f69b7fb
 
 ---
 
+## 0.2.0-plus
+
+0.2.0, with the gameplay changes of 0.1.8-plus.
+
+## 0.2.0
+
+- **Camera field of view** (`[Camera]` section). Every race camera's view can be widened or narrowed: `fovOffset` adds degrees to all of them, and the in-car, bumper, high, low, roof and helicopter cameras each have an offset of their own (`fovOffsetInCar`, `fovOffsetBumper`, `fovOffsetHigh`, `fovOffsetLow`, `fovOffsetRoof`, `fovOffsetHeli`).
+  - In a race, F8 widens the view of the camera you're in, F7 narrows it and F6 resets it (`fovHotkeys`, `fovKeyUp`, `fovKeyDown`, `fovKeyReset`, `fovStep`). The result is saved to the INI.
+  - The cameras the game puts on by itself, at a crash or the finish, use the offset of the camera you picked, so the picture doesn't jump.
+  - The game uses every second degree, so the keys change the view two degrees at a time. The cockpit's dashboard is a flat picture and keeps its size.
+- **Every car can be picked for Hot Pursuit** (`pursuitAnyCar`). The game greys out the Ferraris and the Mercedes when you pick a car for a pursuit. They can now be picked like any other car.
+- **Room for cars with many polygons** (`heapMb`, `frameBufferMb`). The game keeps all its data in a heap of 16 MB and builds each frame in a buffer of under 1 MB. Cars with many polygons, or a full grid of detailed ones, ran one of the two out and the game crashed. The heap is now 64 MB and the frame buffer 8 MB, and both can be set higher.
+- **The game no longer quits now and then as a race starts.** As the race begins the game checks that its clock has ticked since the loading reset it, and quits without a message if it hasn't. On a fast machine the loading's last part can take less than the two ticks that needs. The game now waits for its clock instead.
+- **32-bit modes on displays with many sizes** (`wsUnlockResolutions`). The Direct3D renderer has room for 30 display modes, and filled it with whatever the display listed first, small sizes and 16-bit ones included; a display with many sizes got no 32-bit modes at the larger ones. Its list is now built from the sizes of 640x480 and up, 32-bit first. The largest sizes are kept in 16-bit too, which the menus use, and the menus fall back to a 16-bit mode of the same shape when the race's size has none.
+- **Night lamps on Atlantica.** Its street lamps light the road, the pier's planks and the road past the glass buildings get the street lighting, and the glass walls give light.
+- **Crash log.** If the game crashes, the log now has the first faults with the module and address each happened at, and the registers. The command line the game was started with and where its renderer setting came from are logged too.
+- A fault as the game quit is fixed: the log's statistics read the sound driver's state after the game had unloaded it.
+
 ## 0.1.8-plus
 
 0.1.8, plus the gameplay changes of 0.1.7-plus, and:
