@@ -30,6 +30,7 @@ struct Config {
     int   fovKeyReset      = 0x75;  // F6
     int   fovStep          = 2;     // (the game uses every second degree)
     int   pursuitAnyCar    = 1;     // the cars the game keeps out of Hot Pursuit are allowed in it
+    int   unlockQuickRace  = 1;     // every car and track in Single Race and Hot Pursuit
     int   heapMb           = 64;    // the game's heap (its own: 16 MB); 0 = left alone
     int   frameBufferMb    = 8;     // the buffer a frame's geometry is built in (its own: 0.76 MB); 0 = left alone
     int   fullDetailCars   = 1;     // no car is dropped to a lower detail model/texture set

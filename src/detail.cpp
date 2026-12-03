@@ -54,6 +54,74 @@ void InstallPursuitCars() {
 }
 
 // ---------------------------------------------------------------------------
+// Every car and track in Single Race and Hot Pursuit (unlockQuickRace, as
+// PUFrameFix's). The game mode is [0x6FD3B8]: 0 single race, 3 hot pursuit,
+// 1 knockout, 2 tournament (set by 0x440160 from the menu).
+//  - Bonus cars (El Nino, the Mercedes and the Jaguar, and the two cars won in
+//    pursuits): 0x439C10 answers whether a car is still locked (a bonus car,
+//    +0x380 bit 1, whose award bit in [0x6FD2A8] isn't set). The menus' car
+//    lists grey such a car out with it, when a mode's menus are set up
+//    (0x43A6E0). In the two quick modes it now answers "no".
+//  - Empire City: the mode's menu setup puts it in the track menu (0x442B60(8):
+//    item 8, enabled at 0x556392, its name at 0x55637E) when [0x6FD2AC] is set
+//    (0x44C2AF). In the two quick modes it's put there regardless; in the other
+//    two, if it isn't won, the item goes back to the game's own (locked), since
+//    it stays in the menu once added.
+// Nothing is written to the award flags, so tournaments, knockouts and the save
+// are left as they are.
+// ---------------------------------------------------------------------------
+extern "C" { WORD g_empireName = 0; }               // item 8's name as the game has it before Empire City is won
+extern "C" void QuickCarLockStub();
+extern "C" void QuickEmpireStub();
+asm(".text\n"
+    ".globl _QuickCarLockStub\n"
+    "_QuickCarLockStub:\n"                     // 0x439C10, eax = the car; eax = 1 if it's locked
+    "    cmpl $0, 0x6FD3B8\n"
+    "    je 1f\n"
+    "    cmpl $3, 0x6FD3B8\n"
+    "    je 1f\n"
+    "    pushl %edx\n"                          // (the game's own first instructions)
+    "    pushl %ebp\n"
+    "    movl %esp, %ebp\n"
+    "    testb $1, 0x380(%eax)\n"
+    "    pushl $0x439C1B\n"                     // (jne next: push and ret leave the flags)
+    "    ret\n"
+    "1:  xorl %eax, %eax\n"
+    "    ret\n"
+    ".globl _QuickEmpireStub\n"
+    "_QuickEmpireStub:\n"                      // 0x44C2AF: mov edi,[0x6FD2AC]; eax is live
+    "    movl 0x6FD2AC, %edi\n"
+    "    testl %edi, %edi\n"
+    "    jnz 2f\n"
+    "    cmpl $0, 0x6FD3B8\n"
+    "    je 1f\n"
+    "    cmpl $3, 0x6FD3B8\n"
+    "    je 1f\n"
+    "    pushl %eax\n"
+    "    movw $0, 0x556392\n"
+    "    movw _g_empireName, %ax\n"
+    "    movw %ax, 0x55637E\n"
+    "    popl %eax\n"
+    "    ret\n"
+    "1:  movl $1, %edi\n"
+    "2:  ret\n");
+void InstallQuickRaceUnlock() {
+    if (!g_knownExe || !g_cfg.unlockQuickRace) return;
+    static const BYTE carWas[11] = { 0x52, 0x55, 0x89, 0xE5, 0xF6, 0x80, 0x80, 0x03, 0x00, 0x00, 0x01 };   // push edx / push ebp / mov ebp,esp / test byte [eax+0x380],1
+    static const BYTE empireWas[6] = { 0x8B, 0x3D, 0xAC, 0xD2, 0x6F, 0x00 };                            // mov edi,[0x6FD2AC]
+    if (memcmp((void*)0x439C10, carWas, 11) || memcmp((void*)0x44C2AF, empireWas, 6) || Rd<WORD>(0x556392) != 0) {
+        Logf("quick race: every car and track NOT unlocked (the game's code isn't as expected)\n");
+        return;
+    }
+    g_empireName = Rd<WORD>(0x55637E);
+    static const BYTE nop = 0x90;
+    bool ok = PatchRel32(0x439C10, 0xE9, (void*)&QuickCarLockStub) &&
+              PatchRel32(0x44C2AF, 0xE8, (void*)&QuickEmpireStub) && PatchBytes(0x44C2B4, &nop, 1);
+    Logf("quick race: every car and track in Single Race and Hot Pursuit (tournaments and knockouts unchanged): %s\n",
+         ok ? "on" : "patch FAILED");
+}
+
+// ---------------------------------------------------------------------------
 // Texture sizes. Textures are loaded square, at a power of two: 0x49CEA0 picks
 // the largest one <= the image's size, at most the caller's limit and at most
 // 256. Callers' limits: 128 for a set loaded with the track (0x41DB10, with

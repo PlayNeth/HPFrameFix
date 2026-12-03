@@ -109,6 +109,7 @@ Every feature has its own setting in `HPFrameFix.ini`.
 - **Closing the window** ends the game.
 - **Race start:** the game no longer quits now and then as a race begins.
 - **Every car in Hot Pursuit:** the Ferraris and the Mercedes are no longer greyed out when you pick a car for a pursuit.
+- **Every car and track in Single Race and Hot Pursuit:** the bonus cars and Empire City can be picked without winning them first. Tournaments, knockouts and your save are left as they are.
 - **Room for cars with many polygons:** the game's heap and the buffer it builds each frame in are larger, so add-on cars with many polygons, or a full grid of them, no longer crash it.
 - **Crash log:** if the game crashes, the log says where.
 - **Atlantica's and Aquatica's techno music** no longer repeats the same two bars over and over.
@@ -154,6 +155,7 @@ Every feature has its own setting in `HPFrameFix.ini`.
 | `fovOffset` | `0` | Degrees added to every race camera's field of view. Each camera has its own as well: `fovOffsetInCar`, `fovOffsetBumper`, `fovOffsetHigh`, `fovOffsetLow`, `fovOffsetRoof`, `fovOffsetHeli`. |
 | `fovHotkeys` | `1` | F8, F7 and F6 widen, narrow and reset the current camera's view in a race. |
 | `pursuitAnyCar` | `1` | Every car can be picked for Hot Pursuit, the Ferraris and the Mercedes too; `0` = the game's own choice of cars. |
+| `unlockQuickRace` | `1` | Every car and track can be picked in Single Race and Hot Pursuit, the bonus cars and Empire City too; tournaments, knockouts and the save are left as they are. `0` = the game's own. |
 | `heapMb` | `64` | The game's heap in MB (`32` to `512`; the game's own is 16), for cars with many polygons. `0` = left alone. |
 | `frameBufferMb` | `8` | The buffer each frame is built in, in MB (`2` to `64`; the game's own is under 1). It comes out of the heap. `0` = left alone. |
 | `fixSound` | `1` | Sound driver fix. |
