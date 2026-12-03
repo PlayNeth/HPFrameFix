@@ -4,6 +4,7 @@
 
 void InstallCarDetail();
 void InstallPursuitCars();
+void InstallQuickRaceUnlock();   // unlockQuickRace
 void InstallCarMemory();
 extern bool g_texBig;
 void InstallTextureSize();

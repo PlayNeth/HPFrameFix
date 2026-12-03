@@ -14,6 +14,10 @@ It works with the `nfs3.exe` whose SHA-1 is `87872783b8d09a27ae5a1b2a7de4f69b7fb
 
 ---
 
+## 0.2.1
+
+- **Every car and track in Single Race and Hot Pursuit** (`unlockQuickRace`). El Nino, the Mercedes, the Jaguar, the two cars won in pursuits and the Empire City track had to be won in tournaments, knockouts and pursuits before they could be picked. In Single Race and Hot Pursuit they can now be picked from the start. Tournaments, knockouts and the save are left as they are: what you've won there stays as it was, and the game's own awards still work. `unlockQuickRace=0` brings back the game's locks.
+
 ## 0.2.0
 
 - **Camera field of view** (`[Camera]` section). Every race camera's view can be widened or narrowed: `fovOffset` adds degrees to all of them, and the in-car, bumper, high, low, roof and helicopter cameras each have an offset of their own (`fovOffsetInCar`, `fovOffsetBumper`, `fovOffsetHigh`, `fovOffsetLow`, `fovOffsetRoof`, `fovOffsetHeli`).

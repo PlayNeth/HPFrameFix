@@ -167,6 +167,7 @@ BOOL APIENTRY DllMain(HMODULE h, DWORD reason, LPVOID reserved) {
         InstallDiskSpaceFix();
         InstallCarDetail();
         InstallPursuitCars();
+        InstallQuickRaceUnlock();
         InstallCarMemory();
         InstallFov();
         InstallTextureSize();

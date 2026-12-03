@@ -298,6 +298,11 @@ static const char kIniText[] =
     "; out when you pick a car for one. 1 = every car can be picked. 0 = the game's own\n"
     "pursuitAnyCar=1\n"
     "\n"
+    "; Every car and track can be picked in Single Race and Hot Pursuit, without winning\n"
+    "; them in tournaments, knockouts or pursuits first. Tournaments, knockouts and the\n"
+    "; save are left as they are. 0 = the game's own\n"
+    "unlockQuickRace=1\n"
+    "\n"
     "; Cars with many polygons. The game crashes when the cars in a race have more\n"
     "; polygons between them than its memory has room for: its heap is 16 MB and the\n"
     "; buffer it builds each frame in is under 1 MB. Both are made larger here, in MB.\n"
@@ -390,6 +395,7 @@ void LoadConfig() {
         else if (!_stricmp(key, "carLodScale"))          g_cfg.carLodScale = (float)atof(val);
         else if (!_stricmp(key, "carDrawDistance"))      g_cfg.carDrawDistance = atoi(val);
         else if (!_stricmp(key, "pursuitAnyCar"))        g_cfg.pursuitAnyCar = atoi(val);
+        else if (!_stricmp(key, "unlockQuickRace"))      g_cfg.unlockQuickRace = atoi(val);
         else if (!_stricmp(key, "fovOffsetInCar"))         g_cfg.fovOffsetInCar = atoi(val);
         else if (!_stricmp(key, "fovOffsetBumper"))        g_cfg.fovOffsetBumper = atoi(val);
         else if (!_stricmp(key, "fovOffsetHigh"))          g_cfg.fovOffsetHigh = atoi(val);
